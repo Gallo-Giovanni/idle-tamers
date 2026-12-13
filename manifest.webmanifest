@@ -1,7 +1,7 @@
 {
   "name": "Demon Journey",
   "short_name": "Demon Journey",
-  "description": "Idle auto-battler: guida il demone Brace dall'Inferno al Paradiso. La squadra combatte da sola, tu catturi creature e le equipaggi.",
+  "description": "Idle auto-battler: guida il tuo demone dall'Inferno al Paradiso. La squadra combatte da sola, tu catturi creature e le equipaggi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
