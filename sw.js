@@ -13,8 +13,11 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  // 22/12/2026: se la finestra trovata non si riesce a portare davanti (app chiusa da Android, scheda congelata) apre il gioco
+  const url = new URL('./', self.registration.scope).href;
+  const open = () => (self.clients.openWindow ? self.clients.openWindow(url) : undefined);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if ('focus' in c) return c.focus();
-    return self.clients.openWindow ? self.clients.openWindow('./') : undefined;
-  }));
+    const c = cs.find(c => c.url.startsWith(self.registration.scope) && 'focus' in c);
+    return c ? c.focus().then(w => w || open()).catch(open) : open();
+  }).catch(open));
 });
