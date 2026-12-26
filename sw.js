@@ -1,12 +1,23 @@
-const CACHE = 'idle-tamers-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const CACHE = 'idle-tamers-v4';
+const HOME = new URL('./', self.registration.scope).href;
+const FILES = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  // fuori da qui (server, v.txt): il service worker non c'entra
+  if (e.request.method !== 'GET' || !u.href.startsWith(HOME) || u.pathname.endsWith('/v.txt')) return;
+  const home = 'navigate' === e.request.mode && /\/(index\.html)?$/.test(u.pathname) && new URL('./', u).href === HOME,
+    key = home ? HOME : e.request,
+    get = () => fetch(e.request, { cache: 'no-store' }),
+    // se la copia nuova non si riesce a scrivere (memoria piena) si butta quella vecchia: meglio nessuna copia che una di giorni prima
+    keep = r => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy).catch(() => c.delete(key)))); } return r; };
   // avatar: non cambiano, quindi prima la copia già scaricata (un ritratto rifatto deve avere un nome di file nuovo)
-  if (new URL(e.request.url).pathname.includes('/av/')) return void e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })));
-  e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
+  if (u.pathname.includes('/av/')) return void e.respondWith(caches.match(key).then(m => m || fetch(e.request).then(keep)));
+  // appena acceso il telefono la rete può non essere pronta: due tentativi in più prima di usare la copia
+  const net = home ? get().catch(() => wait(700).then(get)).catch(() => wait(1500).then(get)) : get();
+  e.respondWith(net.then(keep).catch(() => caches.match(key).then(m => m || Response.error())));
 });
 self.addEventListener('push', e => {
   let d = {};
