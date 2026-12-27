@@ -10,7 +10,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !u.href.startsWith(HOME) || u.pathname.endsWith('/v.txt')) return;
   const home = 'navigate' === e.request.mode && /\/(index\.html)?$/.test(u.pathname) && new URL('./', u).href === HOME,
     key = home ? HOME : e.request,
-    get = () => fetch(e.request, { cache: 'no-store' }),
+    // 27/12/2026: 'reload' e non 'no-store': va sempre in rete ma aggiorna anche la memoria del browser. Con no-store lì restava per sempre la pagina di giorni prima,
+    // e Android la riapriva quando ripristinava la scheda senza passare da qui (Sigil: versione del 22/12, finestra "quale partita tieni?")
+    get = () => fetch(e.request, { cache: 'reload' }),
     // se la copia nuova non si riesce a scrivere (memoria piena) si butta quella vecchia: meglio nessuna copia che una di giorni prima
     keep = r => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy).catch(() => c.delete(key)))); } return r; };
   // avatar: non cambiano, quindi prima la copia già scaricata (un ritratto rifatto deve avere un nome di file nuovo)
