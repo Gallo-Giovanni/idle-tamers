@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Demon Journey', { body: d.body || '', icon: './icons/icon-192.png', tag: d.tag || 'dj', lang: d.lang || undefined, data: { url: './' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Demon Journey', { body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: d.tag || 'dj', lang: d.lang || undefined, data: { url: './' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
