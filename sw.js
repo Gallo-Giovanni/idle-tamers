@@ -3,7 +3,7 @@ const HOME = new URL('./', self.registration.scope).href;
 const FILES = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => {})))).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'dj-por').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   // fuori da qui (server, v.txt): il service worker non c'entra
@@ -24,7 +24,9 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Demon Journey', { body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: d.tag || 'dj', lang: d.lang || undefined, data: { url: './' } }));
+  // 28/12/2026 (Giovanni): a destra il ritratto scelto dal giocatore (lo scrive il gioco, porIco in ui.js), se manca l'icona del gioco; aperta mostra l'immagine grande
+  const por = caches.open('dj-por').then(c => c.match(HOME + 'dj-por')).then(r => (r ? r.text() : '')).catch(() => '');
+  e.waitUntil(por.then(p => self.registration.showNotification(d.title || 'Demon Journey', { body: d.body || '', icon: /^data:image\//.test(p) ? p : './icons/icon-192.png', image: './icons/notifica-1024.webp', badge: './icons/badge-96.png', tag: d.tag || 'dj', lang: d.lang || undefined, data: { url: './' } })));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
